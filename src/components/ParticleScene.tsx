@@ -51,7 +51,6 @@ function MountainMesh({ isNight }: { isNight?: boolean }) {
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
     const threshold = 6;
-    const snowThreshold = 6;
     
     const snowColorArr = isNight ? [0.81, 0.85, 0.88] : [1, 1, 1]; // #d0d9e1 vs #ffffff
     const baseColorArr = isNight ? [0.17, 0.20, 0.21] : [0.29, 0.30, 0.41]; // #2d3436 vs #4a4e69
@@ -105,7 +104,6 @@ function MountainMeshFlat({ isNight }: { isNight?: boolean }) {
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
     const threshold = 6;
-    const snowThreshold = 6;
     
     const snowColorArr = isNight ? [0.81, 0.85, 0.88] : [1, 1, 1];
     const baseColorArr = isNight ? [0.17, 0.20, 0.21] : [0.29, 0.30, 0.41];
