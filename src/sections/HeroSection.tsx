@@ -109,7 +109,11 @@ export default function HeroSection({ weather }: HeroSectionProps) {
     >
       {/* 3D Particle Scene - Mountain, Water, Clouds */}
       {!weather.loading && (
-        <ParticleScene weatherCode={weather.weatherCode} useMesh={useMesh} />
+        <ParticleScene
+          weatherCode={weather.weatherCode}
+          snowThreshold={weather.snowThreshold}
+          useMesh={useMesh}
+        />
       )}
 
       {/* Loading State */}
