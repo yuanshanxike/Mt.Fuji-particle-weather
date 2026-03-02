@@ -491,6 +491,7 @@ function AmbientParticles({ weatherCode, isNight }: { weatherCode: number; isNig
 function CameraController() {
   const { camera } = useThree();
   const mouseRef = useRef({ x: 0, y: 0 });
+  const zoomRef = useRef(0); // -1 (zoom out) to 1 (zoom in/top-down)
   
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -499,18 +500,100 @@ function CameraController() {
         y: (e.clientY / window.innerHeight - 0.5) * 2,
       };
     };
+
+    const handleWheel = (e: WheelEvent) => {
+      const isZoomingOut = e.deltaY > 0;
+      
+      if (isZoomingOut) {
+        if (zoomRef.current > -1) {
+          const delta = e.deltaY * 0.001;
+          zoomRef.current = Math.max(-1, zoomRef.current - delta);
+          if (e.cancelable) e.preventDefault();
+        }
+      } else {
+        if (window.scrollY <= 10) {
+          if (zoomRef.current < 1) {
+            const delta = e.deltaY * 0.001;
+            zoomRef.current = Math.min(1, zoomRef.current - delta);
+            if (e.cancelable) e.preventDefault();
+          }
+        }
+      }
+    };
+
+    // Mobile touch support with mode locking to prevent "jumping"
+    let touchStartY = 0;
+    let touchMode: 'camera' | 'scroll' | null = null;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0].clientY;
+      touchMode = null; // Reset mode on new touch
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      const touchY = e.touches[0].clientY;
+      const deltaY = touchStartY - touchY; // Positive = swipe up (scroll down)
+      
+      // Determine mode if not set
+      if (!touchMode && Math.abs(deltaY) > 5) {
+        const isTryingToScrollDown = deltaY > 0;
+        const isTryingToScrollUp = deltaY < 0;
+
+        if (isTryingToScrollDown) {
+          // If already zoomed out to the max, allow normal page scroll
+          if (zoomRef.current <= -0.95) {
+            touchMode = 'scroll';
+          } else {
+            touchMode = 'camera';
+          }
+        } else if (isTryingToScrollUp) {
+          // If page is already scrolled down, let it scroll back up naturally
+          if (window.scrollY > 10) {
+            touchMode = 'scroll';
+          } else {
+            touchMode = 'camera';
+          }
+        }
+      }
+      
+      // Only adjust camera if in camera mode
+      if (touchMode === 'camera') {
+        const delta = deltaY * 0.003;
+        zoomRef.current = Math.max(-1, Math.min(1, zoomRef.current + delta));
+      }
+      
+      touchStartY = touchY;
+    };
     
     window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchstart', handleTouchStart, { passive: false });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+    };
   }, []);
   
   useFrame(() => {
-    // Gentle camera movement based on mouse
-    const targetX = mouseRef.current.x * 2;
-    const targetY = mouseRef.current.y * 1 + 2;
+    // Base position from mouse
+    const baseX = mouseRef.current.x * 2;
+    const baseY = mouseRef.current.y * 1 + 2;
+    
+    // Zoom level affects camera height and distance
+    const zoom = zoomRef.current; // -1 to 1
+    
+    // Interpolate camera position based on zoom
+    const targetX = baseX * (1 - Math.abs(zoom) * 0.5);
+    const targetY = baseY + zoom * 8; // Higher zoom = higher camera
+    const targetZ = 25 - zoom * 10; // Higher zoom = closer to mountain
     
     camera.position.x += (targetX - camera.position.x) * 0.02;
     camera.position.y += (targetY - camera.position.y) * 0.02;
+    camera.position.z += (targetZ - camera.position.z) * 0.02;
     camera.lookAt(0, 3, 0);
   });
   
